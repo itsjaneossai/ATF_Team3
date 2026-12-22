@@ -3,24 +3,27 @@ let email = null;
 const BTN = 'rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2';
 const LINK = 'rounded-md px-2 py-2 text-sm text-stone-600 hover:bg-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-600';
 const FIELD = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600';
+function requireTrimmed(input, message) { input.setCustomValidity(input.value.trim() ? '' : message); }
+function validateOnInput(input) { input.addEventListener('input', () => input.setCustomValidity('')); }
 function h(tag, cls, text, props = {}) { const el = document.createElement(tag); el.className = cls || ''; if (text != null) el.textContent = text; return Object.assign(el, props); }
 async function api(path, method = 'GET', body) { const res = await fetch('/api' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); const data = res.status === 204 ? null : await res.json().catch(() => ({})); if (!res.ok) throw Object.assign(new Error(data?.error || 'Something went wrong.'), { status: res.status }); return data; }
 async function act(fn) { try { await fn(); } catch (e) { if (e.status === 401) return showAuth(); alert(e.message); } }
 function shell(...content) { const header = h('header', 'mb-6 flex items-center justify-between'); header.append(h('h1', 'text-2xl font-bold tracking-tight', 'Tick')); if (email) { const out = h('button', LINK, 'Log out', { type: 'button' }); out.onclick = () => act(async () => { await api('/logout', 'POST'); email = null; showAuth(); }); header.append(out); } app.replaceChildren(header, ...content); }
 function showAuth(mode = 'login') {
-  const signup = mode === 'signup'; const form = h('form', 'space-y-3 rounded-xl border border-stone-200 bg-white p-5', null, { noValidate: true });
-  const emailIn = h('input', FIELD, null, { type: 'email', placeholder: 'Email', autocomplete: 'email', ariaLabel: 'Email' });
-  const pwIn = h('input', FIELD, null, { type: 'password', placeholder: 'Password', ariaLabel: 'Password', autocomplete: signup ? 'new-password' : 'current-password' });
+  const signup = mode === 'signup'; const form = h('form', 'space-y-3 rounded-xl border border-stone-200 bg-white p-5');
+  const emailIn = h('input', FIELD, null, { type: 'email', placeholder: 'Email', autocomplete: 'email', ariaLabel: 'Email', required: true, maxLength: 254 });
+  const pwIn = h('input', FIELD, null, { type: 'password', placeholder: 'Password', ariaLabel: 'Password', autocomplete: signup ? 'new-password' : 'current-password', required: true, minLength: signup ? 8 : 1, maxLength: 128 });
+  validateOnInput(emailIn); validateOnInput(pwIn);
   const err = h('p', 'min-h-5 text-sm text-red-700', '', { role: 'alert' });
   const switchBtn = h('button', 'text-sm text-emerald-800 underline', signup ? 'Have an account? Log in' : 'New here? Create an account', { type: 'button' }); switchBtn.onclick = () => showAuth(signup ? 'login' : 'signup');
-  form.onsubmit = async (e) => { e.preventDefault(); err.textContent = ''; if (!emailIn.value.trim() || !pwIn.value) return (err.textContent = 'Please fill in both fields.'); try { const u = await api(signup ? '/signup' : '/login', 'POST', { email: emailIn.value, password: pwIn.value }); email = u.email; showLists(); } catch (x) { err.textContent = x.message; } };
+  form.onsubmit = async (e) => { e.preventDefault(); err.textContent = ''; requireTrimmed(emailIn, 'Enter your email address.'); requireTrimmed(pwIn, 'Enter your password.'); if (!form.reportValidity()) return; try { const u = await api(signup ? '/signup' : '/login', 'POST', { email: emailIn.value.trim(), password: pwIn.value }); email = u.email; showLists(); } catch (x) { err.textContent = x.message; } };
   form.append(h('h2', 'text-lg font-semibold', signup ? 'Create your account' : 'Log in'), emailIn, pwIn, err, h('button', BTN + ' w-full', signup ? 'Sign up' : 'Log in', { type: 'submit' }), switchBtn); shell(form);
 }
 async function showLists() {
   let lists; try { lists = await api('/lists'); } catch (e) { return e.status === 401 ? showAuth() : alert(e.message); }
-  const form = h('form', 'mb-4 flex gap-2'); const nameIn = h('input', FIELD, null, { placeholder: 'New list name', ariaLabel: 'New list name' });
+  const form = h('form', 'mb-4 flex gap-2'); const nameIn = h('input', FIELD, null, { placeholder: 'New list name', ariaLabel: 'New list name', required: true, maxLength: 100 }); validateOnInput(nameIn);
   form.append(nameIn, h('button', BTN + ' shrink-0', 'Add list', { type: 'submit' }));
-  form.onsubmit = (e) => { e.preventDefault(); if (nameIn.value.trim()) act(async () => { await api('/lists', 'POST', { name: nameIn.value }); showLists(); }); };
+  form.onsubmit = (e) => { e.preventDefault(); requireTrimmed(nameIn, 'List name cannot be empty.'); if (!form.reportValidity()) return; act(async () => { await api('/lists', 'POST', { name: nameIn.value.trim() }); showLists(); }); };
   const ul = h('ul', 'space-y-2'); if (!lists.length) ul.append(h('li', 'py-6 text-center text-stone-500', 'No lists yet. Name your first list above.'));
   for (const l of lists) {
     const open = h('button', 'min-w-0 flex-1 rounded-md p-2 text-left focus:outline-none focus:ring-2 focus:ring-emerald-600', null, { type: 'button' }); open.append(h('span', 'block truncate font-medium', l.name), h('span', 'block text-sm text-stone-500', `${l.open} open`)); open.onclick = () => showList(l);
@@ -35,8 +38,8 @@ async function showList(list) {
   const reload = () => showList(list); const openCount = items.filter((i) => !i.done).length;
   const back = h('button', LINK + ' -ml-2', '← All lists', { type: 'button' }); back.onclick = showLists;
   const title = h('div', 'mb-4'); title.append(h('h2', 'break-words text-xl font-semibold', list.name), h('p', 'text-sm text-stone-500', `${openCount} open`));
-  const form = h('form', 'mb-4 flex gap-2'); const textIn = h('input', FIELD, null, { placeholder: 'Add an item', ariaLabel: 'New item' }); form.append(textIn, h('button', BTN + ' shrink-0', 'Add', { type: 'submit' }));
-  form.onsubmit = (e) => { e.preventDefault(); if (textIn.value.trim()) act(async () => { await api(`/lists/${list.id}/items`, 'POST', { text: textIn.value }); reload(); }); };
+  const form = h('form', 'mb-4 flex gap-2'); const textIn = h('input', FIELD, null, { placeholder: 'Add an item', ariaLabel: 'New item', required: true, maxLength: 500 }); validateOnInput(textIn); form.append(textIn, h('button', BTN + ' shrink-0', 'Add', { type: 'submit' }));
+  form.onsubmit = (e) => { e.preventDefault(); requireTrimmed(textIn, 'Item text cannot be empty.'); if (!form.reportValidity()) return; act(async () => { await api(`/lists/${list.id}/items`, 'POST', { text: textIn.value.trim() }); reload(); }); };
   const ul = h('ul', 'space-y-2'); if (!items.length) ul.append(h('li', 'py-6 text-center text-stone-500', 'Nothing here yet. Add your first item above.'));
   for (const it of items) {
     const box = h('input', 'h-5 w-5 shrink-0 accent-emerald-700', null, { type: 'checkbox', checked: it.done, ariaLabel: `Mark "${it.text}" as done` }); box.onchange = () => act(async () => { await api('/items/' + it.id, 'PATCH', { done: box.checked }); reload(); });
