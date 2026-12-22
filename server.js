@@ -11,6 +11,7 @@ if (!DATABASE_URL || !NEON_AUTH_BASE_URL || !NEON_AUTH_JWKS_URL) {
 }
 const pool = new Pool({ connectionString: DATABASE_URL });
 const jwks = createRemoteJWKSet(new URL(NEON_AUTH_JWKS_URL));
+const issuer = new URL(NEON_AUTH_BASE_URL).origin;
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '32kb' }));
@@ -31,7 +32,7 @@ app.use('/api', (req, res, next) => {
     if (!token) return fail(res, 401, 'Please log in.');
     let payload;
     try {
-      const verified = await jwtVerify(token, jwks);
+      const verified = await jwtVerify(token, jwks, { issuer });
       payload = verified.payload;
     } catch {
       return fail(res, 401, 'Your session has expired. Please log in again.');
