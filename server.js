@@ -22,7 +22,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.post('/api/signup', wrap(async (req, res) => {
   const email = clean(req.body.email).toLowerCase(); const password = req.body.password;
   if (!email || !password) return fail(res, 400, 'Please fill in both fields.');
-  if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return fail(res, 400, 'Enter a valid email address.');
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return fail(res, 400, 'Enter a valid email address.');
   if (typeof password !== 'string' || password.length < 8) return fail(res, 400, 'Password must be at least 8 characters.');
   try {
     const hash = await bcrypt.hash(password, 10);
