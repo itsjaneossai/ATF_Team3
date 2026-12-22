@@ -60,10 +60,11 @@ function showVerify(emailAddress, message = 'We sent a 6-digit verification code
   form.append(heading, note, code, err, submit, resend);
   shell(form);
 }
-function showAuth(mode = 'login', notice = '') {
+function showAuth(mode = 'login', notice = '', prefillEmail = '') {
   const signup = mode === 'signup';
   const form = h('form', 'space-y-3 rounded-xl border border-stone-200 bg-white p-5');
   const emailIn = h('input', FIELD, null, { type: 'email', placeholder: 'Email address', autocomplete: 'email', ariaLabel: 'Email address', required: true, maxLength: 254 });
+  emailIn.value = prefillEmail;
   validateOnInput(emailIn);
   const password = passwordField('Password', signup ? 'new-password' : 'current-password');
   password.input.minLength = signup ? 8 : 1;
@@ -88,7 +89,7 @@ function showAuth(mode = 'login', notice = '') {
       const { error } = await authClient.signIn.email({ email: cleanEmail, password: password.input.value });
       if (error) {
         const message = error.message || 'Could not log in.';
-        showAuth('login', message);
+        showAuth('login', message, cleanEmail);
         if (/not verified|verify your email|email is not verified/i.test(message)) {
           const emailField = document.querySelector('input[type=email]');
           const form = emailField?.closest('form');
