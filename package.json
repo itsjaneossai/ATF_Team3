@@ -2,19 +2,21 @@
   "name": "todo-app",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tailwindcss -i src/input.css -o public/styles.css --minify && vite build",
     "start": "node server.js",
     "dev": "node --env-file=.env server.js"
   },
   "dependencies": {
-    "@neon/auth": "^0.4.0",
+    "@neon/auth": "^0.9.0",
     "@tailwindcss/cli": "^4.0.0",
     "express": "^4.21.0",
     "jose": "^5.9.6",
     "pg": "^8.13.0",
     "tailwindcss": "^4.0.0",
-    "vite": "^6.4.1"
+    "vite": "^7.0.0"
   }
 }
