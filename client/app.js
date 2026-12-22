@@ -89,6 +89,13 @@ function showAuth(mode = 'login', notice = '') {
       if (error) {
         const message = error.message || 'Could not log in.';
         showAuth('login', message);
+        if (/not verified|verify your email|email is not verified/i.test(message)) {
+          const emailField = document.querySelector('input[type=email]');
+          const form = emailField?.closest('form');
+          const resend = h('button', LINK, 'Send verification code', { type: 'button' });
+          resend.onclick = async () => { try { const r = await authClient.emailOtp.sendVerificationOtp({ email: emailField.value.trim().toLowerCase(), type: 'email-verification' }); if (r.error) throw new Error(r.error.message); showVerify(emailField.value.trim().toLowerCase()); } catch (e2) { alert(e2.message); } };
+          form?.insertBefore(resend, form.querySelector('button[type=submit]'));
+        }
         return;
       }
       const { data: session } = await authClient.getSession();
@@ -143,7 +150,7 @@ async function showList(list) {
   try {
     const { data: session, error } = await authClient.getSession();
     if (error) throw error;
-    if (session?.user?.emailVerified && session.user.email) { email = session.user.email; await showLists(); }
+    if (session?.user?.email) { email = session.user.email; await showLists(); }
     else showAuth();
   } catch { showAuth(); }
 })();
