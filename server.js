@@ -24,6 +24,7 @@ app.post('/api/signup', wrap(async (req, res) => {
   if (!email || !password) return fail(res, 400, 'Please fill in both fields.');
   if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return fail(res, 400, 'Enter a valid email address.');
   if (typeof password !== 'string' || password.length < 8) return fail(res, 400, 'Password must be at least 8 characters.');
+  if (password !== req.body.confirmPassword) return fail(res, 400, 'Passwords do not match.');
   try {
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query('insert into users (email, password_hash) values ($1, $2) returning id', [email, hash]);
