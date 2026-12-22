@@ -5,6 +5,10 @@ A responsive task-management app with email-verified accounts, personal lists, a
 **Live app:** https://atf-team3.onrender.com  
 **Source code:** https://github.com/itsjaneossai/ATF_Team3
 
+##Disposable Test account
+Email Address: jane.jeanelle@gmail.com
+Password: asdfghjkl
+
 ## Features
 
 - Sign up with an email address and password, verify the email with a one-time code, log in, and log out.
